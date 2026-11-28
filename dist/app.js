@@ -4,10 +4,11 @@ const scene=el('scene'),world=el('world'),sparkCanvas=el('sparks'),drawFire=crea
 const ctx=sparkCanvas.getContext('2d'),heat=el('heat'),auto=el('auto'),add=el('add'),log=el('newlog');
 let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPosition=0,cycleLength=135;
 const profiles = {
-  oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1,    crackle: 1 },
-  pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35, crackle: 1.7 },
-  banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52,  crackle: .26 }
+  oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1 },
+  pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35 },
+  banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52 }
 };
+const hearthSound = createHearthSound(el('fire-audio'), el('audio'));
 const fireType = el('fire-type');
 let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
 // Each fire keeps its place in its own shuffle when the selection changes.
@@ -40,6 +41,7 @@ function placeLog() {
 
 function selectFire() {
   profile = profiles[fireType.value];
+  hearthSound.select(fireType.value);
   art = sceneArt[fireType.value];
   el('back').src = art.image;
   if (!woodpiles.has(art)) {
@@ -85,7 +87,7 @@ function feed(){
 }
 add.onclick=feed;
 auto.onclick=()=>{autoTend=!autoTend;auto.setAttribute('aria-checked',String(autoTend));if(autoTend&&fuel<.12&&logAge>10)feed();};
-heat.oninput=()=>{intensity=Number(heat.value)/100;heat.style.setProperty('--fill',heat.value+'%');};
+heat.oninput=()=>{intensity=Number(heat.value)/100;el('fire-audio').volume=.7+.3*intensity;heat.style.setProperty('--fill',heat.value+'%');};
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;
@@ -121,24 +123,9 @@ function frame(now){
  drawFire(flameTime,p * profile.flame,art);drawSparks(dt,elapsed,p);
  el('back').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
  if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':fireType.value==='banked'?'Coals glowing':'Burning steadily');
- soundTick(dt,p);
+
 }
-let audio=null,master=null,noise=null,enabled=false,nextPop=0;
-function makeAudio(){
- audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.gain.value=0;master.connect(audio.destination);
- noise=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate);let v=noise.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;
- const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();source.buffer=noise;source.loop=true;filter.type='lowpass';filter.frequency.value=410;gain.gain.value=.19;source.connect(filter).connect(gain).connect(master);source.start();
-}
-function pop(volume){
- if(!enabled||!audio)return;
- const a=audio.currentTime,src=audio.createBufferSource(),g=audio.createGain(),f=audio.createBiquadFilter(),dur=.014+Math.random()*.066;
- src.buffer=noise;src.playbackRate.value=.75+Math.random()*1.3;f.type='bandpass';f.frequency.value=1100+Math.random()*3600;f.Q.value=.65;
- g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(volume,a+.002);g.gain.exponentialRampToValueAtTime(.0001,a+dur);
- src.connect(f).connect(g).connect(master);src.start(a,Math.random());src.stop(a+dur+.01);src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};
-}
-function soundTick(dt,p){if(!enabled)return;nextPop-=dt*profile.crackle;if(nextPop<=0){pop(.10+Math.random()*.45);nextPop=.025+Math.random()**2*(.55+.75*(1-p));}}
-el('audio').onclick=async()=>{const b=el('audio');try{if(!audio)makeAudio();await audio.resume();enabled=!enabled;master.gain.setTargetAtTime(enabled?.58:0,audio.currentTime,.08);b.querySelector('span').textContent=enabled?'Sound on':'Sound off';b.querySelector('use').setAttribute('href',enabled?'#sound':'#mute');b.setAttribute('aria-pressed',String(enabled));}catch{el('announce').textContent='Audio is unavailable in this browser.';}};
-el('audio').setAttribute('aria-pressed','false');
+function pop(volume) { hearthSound.pop(volume); }
 const enterView = el('focus');
 const leaveView = el('exit');
 let exitTimer;
@@ -211,5 +198,5 @@ document.addEventListener('fullscreenchange', () => {
 window.addEventListener('hashchange', syncView);
 window.addEventListener('popstate', syncView);
 syncView();
-document.addEventListener('visibilitychange',()=>{last=0;if(audio&&enabled){if(document.hidden)audio.suspend();else audio.resume().catch(()=>{});}});
+document.addEventListener('visibilitychange',()=>{last=0;});
 requestAnimationFrame(frame);
