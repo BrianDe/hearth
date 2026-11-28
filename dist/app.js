@@ -6,6 +6,7 @@ let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPos
 const profiles = {
   oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1 },
   pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35 },
+  beach: { flame: 1.12, pace: 1.08, sparks: 1.25, embers: 1.1, burnRate: 1.12, sound: 'pine' },
   alley: { flame: 1.09, pace: 1.15, sparks: 1.35, embers: 1.2, burnRate: 1.16 },
   chiminea: { flame: .94, pace: 1.06, sparks: .62, embers: 1.22, burnRate: 1.08 },
   cabin: { flame: .88, pace: .86, sparks: .32, embers: 1.18, burnRate: .78 },
@@ -44,7 +45,7 @@ function placeLog() {
 
 function selectFire() {
   profile = profiles[fireType.value];
-  hearthSound.select(fireType.value);
+  hearthSound.select(profile.sound || fireType.value);
   art = sceneArt[fireType.value];
   world.dataset.fire = fireType.value;
   el('back').src = art.image;
