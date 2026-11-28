@@ -30,6 +30,8 @@ function takeLog() {
 }
 
 const sparks = createSparks(sparkCanvas, scene);
+const snowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let drawSnow;
 // Anchor the log's centre to its supporting wood or coals, at any screen size.
 function logAnchor() {
   return {x: art.logBed.x + [-1, 2, -2][logPosition], y: art.logBed.y + [1, -1, 0][logPosition]};
@@ -137,6 +139,10 @@ function drawSparks(dt,t,p){
  for(let i=0;i<emberPatches.length;i++){
   const [x,y,r]=emberPatches[i],rad=r*w,alpha=(.105+.06*Math.sin(t*1.7+i)*Math.cos(t*.67+i*8))*(.65+.5*p)*profile.embers;
   ctx.save();ctx.translate(x*w,y*h);ctx.scale(1,.36);let g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,'rgba(255,102,12,'+alpha+')');g.addColorStop(1,'rgba(255,62,0,0)');ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
+ }
+ if (art === sceneArt.chateau && !snowMotion.matches) {
+   drawSnow ??= createSnowfall();
+   drawSnow(ctx, dt, t);
  }
  sparks.draw(dt,t,p,profile.sparks);
 }
