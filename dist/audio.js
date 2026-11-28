@@ -24,7 +24,7 @@ function createHearthSound(player, button) {
     const current = ++attempt;
     if (player.dataset.fire !== fire || player.error) {
       player.dataset.fire = fire;
-      player.src = 'fire-' + fire + '.mp3';
+      player.src = fireTracks[fire];
     }
     show('Starting…');
     player.play().catch(() => {
