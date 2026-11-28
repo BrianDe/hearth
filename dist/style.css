@@ -71,3 +71,14 @@ body.immersive{overflow:hidden;background:#080604}
 #world[data-fire="alley"]{
   --opening:polygon(0 0,100% 0,100% 54%,80% 54%,78.5% 58%,75% 60.4%,68% 63.2%,60% 65%,49% 66%,40% 65.5%,31% 64%,24% 61.2%,19% 58%,16.8% 54.5%,0 54.5%)
 }
+
+/* Outside the fitted scene, carry only a soft wash of its colors. */
+.immersive #scene::before{
+  content:"";
+  position:absolute;
+  inset:-48px;
+  z-index:-1;
+  background: center / cover no-repeat var(--scene-photo);
+  filter:blur(36px) brightness(.28);
+  pointer-events:none;
+}

@@ -48,6 +48,7 @@ function selectFire() {
   art = sceneArt[fireType.value];
   world.dataset.fire = fireType.value;
   el('back').src = art.image;
+  scene.style.setProperty('--scene-photo', 'url("' + art.image + '")');
   if (!woodpiles.has(art)) {
     woodpiles.set(art, { remaining: [], last: null });
     for (const wood of art.logs) {
@@ -72,13 +73,32 @@ fireType.addEventListener('change', () => {
   selectFire();
   try { localStorage.setItem('hearth.fireType', fireType.value); } catch {}
 });
-function resize(){
- const w=scene.clientWidth,h=scene.clientHeight,width=Math.max(w,h*1.5),height=width/1.5;
- Object.assign(world.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h-height)*(art === sceneArt.cabin ? .32 : .62)+'px'});
- const resolution=Math.min(width,1050);
- flameCanvas.width=Math.round(resolution*.78);flameCanvas.height=Math.round(resolution*.52);
- sparkCanvas.width=Math.round(resolution);sparkCanvas.height=Math.round(resolution/1.5);
- sparks.resize(width, art.sources);
+function resize() {
+  const frameWidth = scene.clientWidth;
+  const frameHeight = scene.clientHeight;
+  if (!frameWidth || !frameHeight) return;
+
+  // The photo and every overlay share one 3:2 coordinate system.
+  const immersive = document.body.classList.contains('immersive');
+  const widthAtFullHeight = frameHeight * 1.5;
+  const width = immersive
+    ? Math.min(frameWidth, widthAtFullHeight)
+    : Math.max(frameWidth, widthAtFullHeight);
+  const height = width / 1.5;
+  const verticalFocus = immersive ? .5 : art === sceneArt.cabin ? .32 : .62;
+  Object.assign(world.style, {
+    width: width + 'px',
+    height: height + 'px',
+    left: (frameWidth - width) / 2 + 'px',
+    top: (frameHeight - height) * verticalFocus + 'px'
+  });
+
+  const resolution = Math.min(width, 1050);
+  flameCanvas.width = Math.round(resolution * .78);
+  flameCanvas.height = Math.round(resolution * .52);
+  sparkCanvas.width = Math.round(resolution);
+  sparkCanvas.height = Math.round(resolution / 1.5);
+  sparks.resize(width, art.sources);
 }
 new ResizeObserver(resize).observe(scene);resize();
 function setStatus(s){if(el('status').textContent!==s)el('status').textContent=s;}
