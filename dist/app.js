@@ -4,23 +4,31 @@ const scene=el('scene'),world=el('world'),sparkCanvas=el('sparks'),drawFire=crea
 const ctx=sparkCanvas.getContext('2d'),heat=el('heat'),auto=el('auto'),add=el('add'),log=el('newlog');
 let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPosition=0,cycleLength=135;
 const profiles = {
-  oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1,    crackle: 1,   log: 'oak' },
-  pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35, crackle: 1.7, log: 'pine' },
-  banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52,  crackle: .26, log: 'wood' }
+  oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1,    crackle: 1 },
+  pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35, crackle: 1.7 },
+  banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52,  crackle: .26 }
 };
 const fireType = el('fire-type');
 let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
 const sparks = createSparks(sparkCanvas, scene);
+// Anchor the log's centre to its supporting wood or coals, at any screen size.
+function logAnchor() {
+  return {x: art.log.x + [-1, 2, -2][logPosition], y: art.log.y + [1, -1, 0][logPosition]};
+}
+
 function placeLog() {
-  log.style.width = art.logWidth + '%';
-  log.style.left = (50 - art.logWidth / 2 + [-1,3,-3][logPosition]) + '%';
-  log.style.top = (art.logTop + [2,-1,1][logPosition]) + '%';
+  const anchor = logAnchor();
+  const wood = art.log;
+  log.style.width = wood.width + '%';
+  log.style.left = anchor.x + '%';
+  log.style.top = anchor.y + '%';
 }
 
 function selectFire() {
   profile = profiles[fireType.value];
   art = sceneArt[fireType.value];
   el('back').src = art.image;
+  log.src = art.log.image;
   sparks.reset();
   placeLog();
   resize();
@@ -51,7 +59,7 @@ function feed(){
  if(logAge<4)return;
  logAge=0;logPosition=(logPosition+1)%3;fuel=Math.max(.07,fuel*.94);cycleLength=115+Math.random()*55;
  placeLog();
- add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added a fresh ' + profile.log + ' log.';setStatus('Fresh log settling');
+ add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added ' + art.log.description + '.';setStatus('Fresh log settling');
 }
 add.onclick=feed;
 auto.onclick=()=>{autoTend=!autoTend;auto.setAttribute('aria-checked',String(autoTend));if(autoTend&&fuel<.12&&logAge>10)feed();};
@@ -59,10 +67,14 @@ heat.oninput=()=>{intensity=Number(heat.value)/100;heat.style.setProperty('--fil
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;
- if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],(art.logTop + 12)/100,Math.round(34 * Math.sqrt(profile.sparks)),1);pop(.34);}
+ if (prev < .58 && logAge >= .58) {
+  const impact = logAnchor();
+  sparks.burst(impact.x/100, impact.y/100, Math.round(34 * Math.sqrt(profile.sparks)), 1);
+  pop(.34);
+ }
  let drop=Math.min(1,logAge/.58),settle=logAge>.58?Math.sin((logAge-.58)*22)*Math.exp(-(logAge-.58)*8)*1.4:0;
- let angle=[-8,11,4][logPosition]+(1-drop)*17+settle;
- log.style.transform='translateY('+((drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
+ let angle=art.log.angle+[-3,2,0][logPosition]+(1-drop)*17+settle;
+ log.style.transform='translate(-50%, '+(-50+(drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
  log.style.opacity=String(Math.min(1,logAge*4)*Math.min(1,Math.max(0,fuel/.26)+Math.max(0,1-logAge/10)));
  log.style.filter='brightness('+(.41+.56*Math.min(1,logAge/12))+')';
  if(logAge<11){fuel=Math.min(1,fuel+dt*.09);}
