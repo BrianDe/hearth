@@ -92,3 +92,7 @@ body.immersive{overflow:hidden;background:#080604}
 }
 #world[data-fire="beach"] #surf.running{opacity:1}
 @media(prefers-reduced-motion:reduce){#surf{display:none}}
+
+#surf-credit{color:var(--muted,#c0b0a5);font-size:.75rem;line-height:1.5;margin:12px 0}
+#surf-credit a{color:inherit}
+.immersive #surf-credit{display:none}

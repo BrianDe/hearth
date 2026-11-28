@@ -23,7 +23,7 @@ function syncSurf() {
     surf.classList.remove('running');
     return;
   }
-  if (!surf.hasAttribute('src')) surf.src = 'beach-surf.mp4';
+  if (!surf.hasAttribute('src')) surf.src = 'beach-surf.mp4?v=rialto-1';
   surf.play().catch(() => {}); // The photograph stays visible if motion is unavailable.
 }
 
@@ -65,6 +65,7 @@ function selectFire() {
   hearthSound.select(profile.sound || fireType.value);
   art = sceneArt[fireType.value];
   world.dataset.fire = fireType.value;
+  el('surf-credit').hidden = fireType.value !== 'beach';
   el('back').src = art.image;
   syncSurf();
   scene.style.setProperty('--scene-photo', 'url("' + art.image + '")');
