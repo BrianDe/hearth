@@ -6,31 +6,14 @@ let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPos
 const profiles = {
   oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1 },
   pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35 },
-  beach: { flame: 1.12, pace: 1.08, sparks: 1.25, embers: 1.1, burnRate: 1.12, sound: 'pine' },
+  beach: { flame: 1.12, pace: 1.08, sparks: 1.25, embers: 1.1, burnRate: 1.12 },
   alley: { flame: 1.09, pace: 1.15, sparks: 1.35, embers: 1.2, burnRate: 1.16 },
   chiminea: { flame: .94, pace: 1.06, sparks: .62, embers: 1.22, burnRate: 1.08 },
   cabin: { flame: .88, pace: .86, sparks: .32, embers: 1.18, burnRate: .78 },
   banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52 }
 };
-const hearthSound = createHearthSound(el('fire-audio'), el('audio'));
+const hearthSound = createHearthSound(el('fire-audio'), el('audio'), el('surf'));
 const fireType = el('fire-type');
-const surf = el('surf');
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-function syncSurf() {
-  if (fireType.value !== 'beach' || document.hidden || reducedMotion.matches) {
-    surf.pause();
-    surf.classList.remove('running');
-    return;
-  }
-  if (!surf.hasAttribute('src')) surf.src = 'beach-surf.mp4?v=rialto-1';
-  surf.play().catch(() => {}); // The photograph stays visible if motion is unavailable.
-}
-
-surf.addEventListener('playing', () => surf.classList.toggle('running', !surf.paused));
-surf.addEventListener('error', () => surf.classList.remove('running'));
-reducedMotion.addEventListener('change', syncSurf);
-document.addEventListener('visibilitychange', syncSurf);
 let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
 // Each fire keeps its place in its own shuffle when the selection changes.
 const woodpiles = new Map();
@@ -62,12 +45,11 @@ function placeLog() {
 
 function selectFire() {
   profile = profiles[fireType.value];
-  hearthSound.select(profile.sound || fireType.value);
+  hearthSound.select(fireType.value);
   art = sceneArt[fireType.value];
   world.dataset.fire = fireType.value;
   el('surf-credit').hidden = fireType.value !== 'beach';
   el('back').src = art.image;
-  syncSurf();
   scene.style.setProperty('--scene-photo', 'url("' + art.image + '")');
   if (!woodpiles.has(art)) {
     woodpiles.set(art, { remaining: [], last: null });
@@ -131,7 +113,7 @@ function feed(){
 }
 add.onclick=feed;
 auto.onclick=()=>{autoTend=!autoTend;auto.setAttribute('aria-checked',String(autoTend));if(autoTend&&fuel<.12&&logAge>10)feed();};
-heat.oninput=()=>{intensity=Number(heat.value)/100;el('fire-audio').volume=.7+.3*intensity;heat.style.setProperty('--fill',heat.value+'%');};
+heat.oninput=()=>{intensity=Number(heat.value)/100;hearthSound.setVolume(.7+.3*intensity);heat.style.setProperty('--fill',heat.value+'%');};
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;

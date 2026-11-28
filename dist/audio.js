@@ -1,6 +1,8 @@
 // The ambient track uses native media playback. Web Audio adds short, synchronized
 // snaps when a spark bursts or a log lands, on browsers that support it.
-function createHearthSound(player, button) {
+function createHearthSound(player, button, surf) {
+  const beachTrack = 'beach-surf.mp4?v=beach-sound-1';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let fire = 'oak';
   let requested = false;
   let attempt = 0;
@@ -13,23 +15,51 @@ function createHearthSound(player, button) {
     button.setAttribute('aria-pressed', String(playing));
   }
 
-  function stop(label = 'Enable sound') {
-    requested = false;
-    attempt++;
-    player.pause();
-    show(label);
+  function showSurf() {
+    return fire === 'beach' && !reducedMotion.matches;
   }
 
-  function start() {
+  function audibleMedia() {
+    return showSurf() ? surf : player;
+  }
+
+  // On the beach the picture and sound share a media clock, including at the loop.
+  // Reduced-motion playback uses the same soundtrack through the audio element.
+  function syncPlayback() {
     const current = ++attempt;
-    if (player.dataset.fire !== fire || player.error) {
+    const visible = !document.hidden;
+    const moving = showSurf() && visible;
+    const audible = requested && visible;
+    surf.muted = !(moving && audible);
+    if (!moving) {
+      surf.pause();
+      surf.classList.remove('running');
+    }
+    if (!audible || moving) player.pause();
+    if (moving && !surf.hasAttribute('src')) surf.src = beachTrack;
+
+    if (!audible) {
+      if (moving) surf.play().catch(() => {});
+      return;
+    }
+
+    const media = audibleMedia();
+    if (media === player && (player.dataset.fire !== fire || player.error)) {
       player.dataset.fire = fire;
-      player.src = fireTracks[fire];
+      player.src = fire === 'beach' ? beachTrack : fireTracks[fire];
     }
     show('Starting…');
-    player.play().catch(() => {
-      if (attempt === current) stop('Retry sound');
+    media.play().then(() => {
+      if (current === attempt && !media.paused) show('Sound on', true);
+    }).catch(() => {
+      if (current === attempt) stop('Retry sound');
     });
+  }
+
+  function stop(label = 'Enable sound') {
+    requested = false;
+    syncPlayback();
+    show(label);
   }
 
   function prepareEffects() {
@@ -57,47 +87,51 @@ function createHearthSound(player, button) {
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
     } catch {}
-    start();
+    syncPlayback();
     try { prepareEffects(); } catch {}
   });
 
-  player.addEventListener('playing', () => {
-    if (requested && !player.paused) show('Sound on', true);
+  surf.addEventListener('playing', () => {
+    surf.classList.toggle('running', showSurf() && !surf.paused);
   });
-  player.addEventListener('pause', () => {
-    if (requested && player.paused && !document.hidden) stop();
-  });
-  player.addEventListener('error', () => {
-    if (requested && player.error) stop('Retry sound');
-  });
+  surf.addEventListener('error', () => surf.classList.remove('running'));
+
+  for (const media of [player, surf]) {
+    media.addEventListener('pause', () => {
+      if (requested && media === audibleMedia() && media.paused && !document.hidden) stop();
+    });
+    media.addEventListener('error', () => {
+      if (requested && media === audibleMedia() && media.error) stop('Retry sound');
+    });
+  }
+  reducedMotion.addEventListener('change', syncPlayback);
   document.addEventListener('visibilitychange', () => {
-    if (!requested) return;
-    if (document.hidden) {
-      attempt++;
-      player.pause();
-    } else {
-      start();
-      effects?.resume().catch(() => {});
-    }
+    syncPlayback();
+    if (requested && !document.hidden) effects?.resume().catch(() => {});
   });
 
   function select(type) {
     if (fire === type) return;
     fire = type;
-    if (requested && !document.hidden) start();
+    syncPlayback();
+  }
+
+  function setVolume(value) {
+    surf.volume = value;
+    player.volume = value;
   }
 
   function pop(volume) {
-    if (!requested || player.paused || effects?.state !== 'running' || !crackle) return;
+    if (!requested || audibleMedia().paused || effects?.state !== 'running' || !crackle) return;
     const source = effects.createBufferSource();
     const gain = effects.createGain();
     source.buffer = crackle;
     source.playbackRate.value = .86 + Math.random() * .22;
-    gain.gain.value = volume * (fire === 'banked' ? .4 : .8) * player.volume;
+    gain.gain.value = volume * (fire === 'banked' ? .4 : .8) * audibleMedia().volume;
     source.connect(gain).connect(effects.destination);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();
   }
 
-  return {select, pop};
+  return {select, setVolume, pop};
 }
