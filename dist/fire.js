@@ -41,7 +41,12 @@ const sceneArt = {
     rearMask: outline(rearSeam), frontMask: outline(frontLog),
     embers: [[.337,.847,.061],[.402,.807,.045],[.530,.863,.048],[.718,.852,.07],[.572,.666,.045],[.429,.705,.04],[.244,.696,.045],[.217,.876,.045]],
     sources: [[.25,.69],[.39,.72],[.46,.81],[.55,.69],[.61,.76],[.72,.65]],
-    log: { image: 'log.webp', description: 'an oak log', width: 39, x: 51, y: 71, angle: -6 }
+    logBed: { x: 51, y: 71, angle: -6 },
+    logs: [
+      { image: 'log.webp', description: 'an oak log', width: 39 },
+      { image: 'oak-round.webp', description: 'a bark-covered oak round', width: 30 },
+      { image: 'oak-wedge.webp', description: 'a split oak wedge', width: 34 }
+    ]
   },
   pine: {
     image: 'pine.webp',
@@ -52,14 +57,24 @@ const sceneArt = {
     frontMask: outline([[.319,.792],[.405,.69],[.557,.58],[.576,.585],[.568,.614],[.387,.798]]),
     embers: [[.342,.767,.033],[.455,.756,.031],[.502,.762,.043],[.552,.78,.031],[.597,.814,.026]],
     sources: [[.36,.742],[.42,.702],[.49,.747],[.54,.725],[.61,.76]],
-    log: { image: 'pine-log.webp', description: 'a split pine log', width: 30, x: 49, y: 71, angle: -24 }
+    logBed: { x: 49, y: 71, angle: -24 },
+    logs: [
+      { image: 'pine-log.webp', description: 'a split pine log', width: 30 },
+      { image: 'pine-branch.webp', description: 'a pine branch', width: 28 },
+      { image: 'pine-knot.webp', description: 'a knotty pine split', width: 24 }
+    ]
   },
   banked: {
     image: 'banked.webp',
     rear: [[.231,.626,.07,.18,0],[.454,.67,.10,.23,1],[.51,.615,.065,.21,2],[.61,.72,.074,.16,2],[.774,.655,.058,.14,0]],
     front: [], embers: [[.12,.667,.04],[.30,.827,.034],[.431,.759,.04],[.49,.654,.064],[.557,.709,.05],[.678,.793,.038],[.813,.732,.038]],
     sources: [[.23,.63],[.43,.72],[.5,.65],[.61,.71],[.77,.66]],
-    log: { image: 'banked-log.webp', description: 'a charred log', width: 22, x: 52, y: 73, angle: 4 }
+    logBed: { x: 52, y: 73, angle: 4 },
+    logs: [
+      { image: 'banked-log.webp', description: 'a charred log', width: 22 },
+      { image: 'banked-chunk.webp', description: 'a chunk of charred hardwood', width: 16 },
+      { image: 'banked-ash.webp', description: 'an ash-covered stick', width: 24 }
+    ]
   }
 };
 

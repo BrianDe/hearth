@@ -10,15 +10,29 @@ const profiles = {
 };
 const fireType = el('fire-type');
 let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
+// Each fire keeps its place in its own shuffle when the selection changes.
+const woodpiles = new Map();
+let woodpile;
+
+function takeLog() {
+  if (!woodpile.remaining.length) woodpile.remaining = [...art.logs];
+  const choices = woodpile.remaining.filter(wood => wood !== woodpile.last);
+  const wood = choices[Math.floor(Math.random() * choices.length)];
+  woodpile.remaining.splice(woodpile.remaining.indexOf(wood), 1);
+  woodpile.last = wood;
+  return wood;
+}
+
 const sparks = createSparks(sparkCanvas, scene);
 // Anchor the log's centre to its supporting wood or coals, at any screen size.
 function logAnchor() {
-  return {x: art.log.x + [-1, 2, -2][logPosition], y: art.log.y + [1, -1, 0][logPosition]};
+  return {x: art.logBed.x + [-1, 2, -2][logPosition], y: art.logBed.y + [1, -1, 0][logPosition]};
 }
 
 function placeLog() {
   const anchor = logAnchor();
-  const wood = art.log;
+  const wood = woodpile.last || art.logs[0];
+  log.src = wood.image;
   log.style.width = wood.width + '%';
   log.style.left = anchor.x + '%';
   log.style.top = anchor.y + '%';
@@ -28,7 +42,14 @@ function selectFire() {
   profile = profiles[fireType.value];
   art = sceneArt[fireType.value];
   el('back').src = art.image;
-  log.src = art.log.image;
+  if (!woodpiles.has(art)) {
+    woodpiles.set(art, { remaining: [], last: null });
+    for (const wood of art.logs) {
+      const preload = new Image();
+      preload.src = wood.image;
+    }
+  }
+  woodpile = woodpiles.get(art);
   sparks.reset();
   placeLog();
   resize();
@@ -58,8 +79,9 @@ function setStatus(s){if(el('status').textContent!==s)el('status').textContent=s
 function feed(){
  if(logAge<4)return;
  logAge=0;logPosition=(logPosition+1)%3;fuel=Math.max(.07,fuel*.94);cycleLength=115+Math.random()*55;
+ const wood = takeLog();
  placeLog();
- add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added ' + art.log.description + '.';setStatus('Fresh log settling');
+ add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added ' + wood.description + '.';setStatus('Fresh log settling');
 }
 add.onclick=feed;
 auto.onclick=()=>{autoTend=!autoTend;auto.setAttribute('aria-checked',String(autoTend));if(autoTend&&fuel<.12&&logAge>10)feed();};
@@ -73,7 +95,7 @@ function updateLog(dt){
   pop(.34);
  }
  let drop=Math.min(1,logAge/.58),settle=logAge>.58?Math.sin((logAge-.58)*22)*Math.exp(-(logAge-.58)*8)*1.4:0;
- let angle=art.log.angle+[-3,2,0][logPosition]+(1-drop)*17+settle;
+ let angle=art.logBed.angle+[-3,2,0][logPosition]+(1-drop)*17+settle;
  log.style.transform='translate(-50%, '+(-50+(drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
  log.style.opacity=String(Math.min(1,logAge*4)*Math.min(1,Math.max(0,fuel/.26)+Math.max(0,1-logAge/10)));
  log.style.filter='brightness('+(.41+.56*Math.min(1,logAge/12))+')';
