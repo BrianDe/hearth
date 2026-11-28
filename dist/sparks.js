@@ -1,9 +1,9 @@
 // Draw sparks in screen-sized pixels so the hot core survives portrait cropping.
 function createSparks(canvas, scene) {
   const ctx = canvas.getContext('2d');
-  const sources = [[.25,.69],[.39,.72],[.46,.81],[.55,.69],[.61,.76],[.72,.65]];
+
   const particles = [];
-  let carry = 0, nextPop = 2.4, pixelScale = 1, visibleSources = sources;
+  let carry = 0, nextPop = 2.4, pixelScale = 1, visibleSources = [];
   let seeded = false;
 
   const glow = document.createElement('canvas');
@@ -17,7 +17,7 @@ function createSparks(canvas, scene) {
   brush.fillStyle = halo;
   brush.fillRect(0,0,48,48);
 
-  function resize(worldWidth) {
+  function resize(worldWidth, sources) {
     pixelScale = canvas.width/worldWidth;
     const halfVisible = scene.clientWidth/worldWidth*.47;
     visibleSources = sources.filter(([x]) => Math.abs(x-.5) < halfVisible);
@@ -82,5 +82,11 @@ function createSparks(canvas, scene) {
     }
     ctx.restore();
   }
-  return {resize, burst, draw};
+  function reset() {
+    particles.length = 0;
+    seeded = false;
+    carry = 0;
+    nextPop = 2.4;
+  }
+  return {resize, reset, burst, draw};
 }

@@ -34,9 +34,38 @@ function fireNoise(t, seed) {
   return knot(i)*(1-weight) + knot(i+1)*weight;
 }
 
+// Normalized coordinates refer to each background photograph.
+const sceneArt = {
+  oak: {
+    image: 'hearth.webp', rear: backVents, front: frontVents,
+    rearMask: outline(rearSeam), frontMask: outline(frontLog),
+    embers: [[.337,.847,.061],[.402,.807,.045],[.530,.863,.048],[.718,.852,.07],[.572,.666,.045],[.429,.705,.04],[.244,.696,.045],[.217,.876,.045]],
+    sources: [[.25,.69],[.39,.72],[.46,.81],[.55,.69],[.61,.76],[.72,.65]],
+    logWidth: 39, logTop: 57
+  },
+  pine: {
+    image: 'pine.webp',
+    rear: [[.365,.71,.105,.22,0],[.425,.69,.14,.33,2],[.50,.675,.155,.37,1],[.56,.686,.14,.29,0],[.616,.701,.11,.22,2]],
+    // The upper edge of the crossed wood hides the base of the rear flames.
+    rearMask: outline([[0,.78],[.285,.75],[.42,.67],[.413,.603],[.45,.628],[.558,.576],[.576,.585],[.498,.659],[.65,.681],[.677,.726],[1,.79],[1,1],[0,1]]),
+    front: [[.37,.748,.08,.14,0],[.466,.754,.095,.19,1],[.53,.766,.08,.13,2],[.592,.785,.065,.115,0]],
+    frontMask: outline([[.319,.792],[.405,.69],[.557,.58],[.576,.585],[.568,.614],[.387,.798]]),
+    embers: [[.342,.767,.033],[.455,.756,.031],[.502,.762,.043],[.552,.78,.031],[.597,.814,.026]],
+    sources: [[.36,.742],[.42,.702],[.49,.747],[.54,.725],[.61,.76]],
+    logWidth: 28, logTop: 65
+  },
+  banked: {
+    image: 'banked.webp',
+    rear: [[.231,.626,.07,.18,0],[.454,.67,.10,.23,1],[.51,.615,.065,.21,2],[.61,.72,.074,.16,2],[.774,.655,.058,.14,0]],
+    front: [], embers: [[.12,.667,.04],[.30,.827,.034],[.431,.759,.04],[.49,.654,.064],[.557,.709,.05],[.678,.793,.038],[.813,.732,.038]],
+    sources: [[.23,.63],[.43,.72],[.5,.65],[.61,.71],[.77,.66]],
+    logWidth: 32, logTop: 64
+  }
+};
+
 function createFire(canvas) {
   const ctx = canvas.getContext('2d');
-  const rearMask = outline(rearSeam), frontMask = outline(frontLog);
+
   function drawVent(vent, t, power, draft) {
     const [x,y,width,height,index] = vent;
     const sheet = fireSheets[index];
@@ -56,18 +85,18 @@ function createFire(canvas) {
     ctx.drawImage(sheet,frame%12*160,Math.floor(frame/12)*240,160,240,-w/2,-h,w,h);
     ctx.restore();
   }
-  return (t,power) => {
+  return (t,power,art) => {
     ctx.setTransform(1,0,0,1,0,0);
     ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.setTransform(canvas.width,0,0,canvas.height,0,0);
     const draft = fireNoise(t*.64,9)-.5;
     ctx.globalCompositeOperation = 'screen';
-    backVents.forEach(v => drawVent(v,t,power,draft));
+    art.rear.forEach(v => drawVent(v,t,power,draft));
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fill(rearMask);
+    if (art.rearMask) ctx.fill(art.rearMask);
     ctx.globalCompositeOperation = 'screen';
-    frontVents.forEach(v => drawVent(v,t,power,draft));
+    art.front.forEach(v => drawVent(v,t,power,draft));
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fill(frontMask);
+    if (art.frontMask) ctx.fill(art.frontMask);
   };
 }

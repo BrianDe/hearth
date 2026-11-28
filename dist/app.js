@@ -9,10 +9,21 @@ const profiles = {
   banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52,  crackle: .26, log: 'wood' }
 };
 const fireType = el('fire-type');
-let profile = profiles.oak, flameTime = 0;
+let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
+const sparks = createSparks(sparkCanvas, scene);
+function placeLog() {
+  log.style.width = art.logWidth + '%';
+  log.style.left = (50 - art.logWidth / 2 + [-1,3,-3][logPosition]) + '%';
+  log.style.top = (art.logTop + [2,-1,1][logPosition]) + '%';
+}
 
 function selectFire() {
   profile = profiles[fireType.value];
+  art = sceneArt[fireType.value];
+  el('back').src = art.image;
+  sparks.reset();
+  placeLog();
+  resize();
   const name = fireType.selectedOptions[0].textContent;
   el('fire-name').textContent = name;
   scene.setAttribute('aria-label', name);
@@ -26,21 +37,20 @@ fireType.addEventListener('change', () => {
   selectFire();
   try { localStorage.setItem('hearth.fireType', fireType.value); } catch {}
 });
-const sparks = createSparks(sparkCanvas, scene);
 function resize(){
  const w=scene.clientWidth,h=scene.clientHeight,width=Math.max(w,h*1.5),height=width/1.5;
  Object.assign(world.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h-height)*.62+'px'});
  const resolution=Math.min(width,1050);
  flameCanvas.width=Math.round(resolution*.78);flameCanvas.height=Math.round(resolution*.52);
  sparkCanvas.width=Math.round(resolution);sparkCanvas.height=Math.round(resolution/1.5);
- sparks.resize(width);
+ sparks.resize(width, art.sources);
 }
 new ResizeObserver(resize).observe(scene);resize();
 function setStatus(s){if(el('status').textContent!==s)el('status').textContent=s;}
 function feed(){
  if(logAge<4)return;
  logAge=0;logPosition=(logPosition+1)%3;fuel=Math.max(.07,fuel*.94);cycleLength=115+Math.random()*55;
- log.style.left=[29,34,26][logPosition]+'%';log.style.top=[59,56,58][logPosition]+'%';
+ placeLog();
  add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added a fresh ' + profile.log + ' log.';setStatus('Fresh log settling');
 }
 add.onclick=feed;
@@ -49,7 +59,7 @@ heat.oninput=()=>{intensity=Number(heat.value)/100;heat.style.setProperty('--fil
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;
- if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],.70,Math.round(34 * Math.sqrt(profile.sparks)),1);pop(.34);}
+ if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],(art.logTop + 12)/100,Math.round(34 * Math.sqrt(profile.sparks)),1);pop(.34);}
  let drop=Math.min(1,logAge/.58),settle=logAge>.58?Math.sin((logAge-.58)*22)*Math.exp(-(logAge-.58)*8)*1.4:0;
  let angle=[-8,11,4][logPosition]+(1-drop)*17+settle;
  log.style.transform='translateY('+((drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
@@ -58,8 +68,8 @@ function updateLog(dt){
  if(logAge<11){fuel=Math.min(1,fuel+dt*.09);}
  if(add.disabled&&logAge>=4){add.disabled=false;add.querySelector('span').textContent='Add a log';}
 }
-const emberPatches=[[.337,.847,.061],[.402,.807,.045],[.530,.863,.048],[.718,.852,.07],[.572,.666,.045],[.429,.705,.04],[.244,.696,.045],[.217,.876,.045]];
 function drawSparks(dt,t,p){
+ const emberPatches = art.embers;
  let w=sparkCanvas.width,h=sparkCanvas.height;ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
  for(let i=0;i<emberPatches.length;i++){
   const [x,y,r]=emberPatches[i],rad=r*w,alpha=(.105+.06*Math.sin(t*1.7+i)*Math.cos(t*.67+i*8))*(.65+.5*p)*profile.embers;
@@ -74,7 +84,7 @@ function frame(now){
  if(autoTend&&fuel<.115&&logAge>12)feed();updateLog(dt);
  const p=Math.max(.015,Math.pow(fuel,.64)*(.29+.82*intensity));
  flameTime += dt * profile.pace;
- drawFire(flameTime,p * profile.flame);drawSparks(dt,elapsed,p);
+ drawFire(flameTime,p * profile.flame,art);drawSparks(dt,elapsed,p);
  el('back').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
  if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':fireType.value==='banked'?'Coals glowing':'Burning steadily');
  soundTick(dt,p);
