@@ -46,3 +46,23 @@ body.immersive{overflow:hidden;background:#080604}
   .range-line{margin:0}
 }
 @media(max-width:650px){#focus{top:14px;right:14px;bottom:auto}}
+
+.log-opening{position:absolute;inset:0}
+#world[data-fire="chiminea"]{
+  --opening:polygon(21% 79%,21% 61%,22% 51%,25% 43%,29% 36%,35% 30%,42% 27%,50% 26%,58% 27%,65% 31%,71% 38%,75% 46%,77% 55%,76% 72%,75% 79%,62% 81%,42% 81.5%,26% 80%)
+}
+#world[data-fire="cabin"]{--opening:inset(36% 22.4% 29.5% 22.8% round 2%)}
+#flames,#sparks,.log-opening{clip-path:var(--opening,none)}
+.snow-window{display:none}
+#world[data-fire="cabin"] .snow-window{
+  display:block;position:absolute;inset:0;pointer-events:none;
+  clip-path:polygon(78.2% 0,100% 0,100% 30.8%,88.5% 30.8%,88.4% 25%,85% 21%,78.2% 20%);
+  mask-image:linear-gradient(to right,black 88.4%,transparent 88.7% 89.2%,black 89.6%);
+}
+.snow-window::after{
+  content:"";position:absolute;inset:0;opacity:.55;
+  background-image:radial-gradient(ellipse at 16% 43%,#fff 0 .8px,transparent 1.8px),radial-gradient(ellipse at 71% 80%,#fff 0 1px,transparent 2px);
+  background-size:66px 78px,101px 124px;animation:cabin-snow 5s linear infinite;
+}
+@keyframes cabin-snow{to{background-position:0 78px,0 124px}}
+@media(prefers-reduced-motion:reduce){.snow-window::after{animation:none}}

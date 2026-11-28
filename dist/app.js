@@ -6,6 +6,8 @@ let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPos
 const profiles = {
   oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1 },
   pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35 },
+  chiminea: { flame: .94, pace: 1.06, sparks: .62, embers: 1.22, burnRate: 1.08 },
+  cabin: { flame: .88, pace: .86, sparks: .32, embers: 1.18, burnRate: .78 },
   banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52 }
 };
 const hearthSound = createHearthSound(el('fire-audio'), el('audio'));
@@ -43,6 +45,7 @@ function selectFire() {
   profile = profiles[fireType.value];
   hearthSound.select(fireType.value);
   art = sceneArt[fireType.value];
+  world.dataset.fire = fireType.value;
   el('back').src = art.image;
   if (!woodpiles.has(art)) {
     woodpiles.set(art, { remaining: [], last: null });
@@ -70,7 +73,7 @@ fireType.addEventListener('change', () => {
 });
 function resize(){
  const w=scene.clientWidth,h=scene.clientHeight,width=Math.max(w,h*1.5),height=width/1.5;
- Object.assign(world.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h-height)*.62+'px'});
+ Object.assign(world.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h-height)*(art === sceneArt.cabin ? .32 : .62)+'px'});
  const resolution=Math.min(width,1050);
  flameCanvas.width=Math.round(resolution*.78);flameCanvas.height=Math.round(resolution*.52);
  sparkCanvas.width=Math.round(resolution);sparkCanvas.height=Math.round(resolution/1.5);
