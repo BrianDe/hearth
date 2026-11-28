@@ -46,7 +46,7 @@ function createHearthSound(player, button, surf) {
     const media = audibleMedia();
     if (media === player && (player.dataset.fire !== fire || player.error)) {
       player.dataset.fire = fire;
-      player.src = fire === 'beach' ? beachTrack : fireTracks[fire];
+      player.src = fire === 'beach' ? beachTrack : (sceneArt[fire].sound || fireTracks[fire]);
     }
     show('Starting…');
     media.play().then(() => {
