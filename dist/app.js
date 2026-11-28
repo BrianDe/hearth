@@ -3,6 +3,29 @@ const el=id=>document.getElementById(id);
 const scene=el('scene'),world=el('world'),sparkCanvas=el('sparks'),drawFire=createFire(el('flames')),flameCanvas=el('flames');
 const ctx=sparkCanvas.getContext('2d'),heat=el('heat'),auto=el('auto'),add=el('add'),log=el('newlog');
 let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPosition=0,cycleLength=135;
+const profiles = {
+  oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1,    crackle: 1,   log: 'oak' },
+  pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35, crackle: 1.7, log: 'pine' },
+  banked: { flame: .23,  pace: .66,  sparks: .16,  embers: 2.8, burnRate: .52,  crackle: .26, log: 'wood' }
+};
+const fireType = el('fire-type');
+let profile = profiles.oak, flameTime = 0;
+
+function selectFire() {
+  profile = profiles[fireType.value];
+  const name = fireType.selectedOptions[0].textContent;
+  el('fire-name').textContent = name;
+  scene.setAttribute('aria-label', name);
+}
+try {
+  const saved = localStorage.getItem('hearth.fireType');
+  if (Object.hasOwn(profiles, saved)) fireType.value = saved;
+} catch {}
+selectFire();
+fireType.addEventListener('change', () => {
+  selectFire();
+  try { localStorage.setItem('hearth.fireType', fireType.value); } catch {}
+});
 const sparks = createSparks(sparkCanvas, scene);
 function resize(){
  const w=scene.clientWidth,h=scene.clientHeight,width=Math.max(w,h*1.5),height=width/1.5;
@@ -18,7 +41,7 @@ function feed(){
  if(logAge<4)return;
  logAge=0;logPosition=(logPosition+1)%3;fuel=Math.max(.07,fuel*.94);cycleLength=115+Math.random()*55;
  log.style.left=[29,34,26][logPosition]+'%';log.style.top=[59,56,58][logPosition]+'%';
- add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='A fresh oak log was added.';setStatus('Fresh log settling');
+ add.disabled=true;add.querySelector('span').textContent='Adding…';el('announce').textContent='Added a fresh ' + profile.log + ' log.';setStatus('Fresh log settling');
 }
 add.onclick=feed;
 auto.onclick=()=>{autoTend=!autoTend;auto.setAttribute('aria-checked',String(autoTend));if(autoTend&&fuel<.12&&logAge>10)feed();};
@@ -26,7 +49,7 @@ heat.oninput=()=>{intensity=Number(heat.value)/100;heat.style.setProperty('--fil
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;
- if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],.70,34,1);pop(.34);}
+ if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],.70,Math.round(34 * Math.sqrt(profile.sparks)),1);pop(.34);}
  let drop=Math.min(1,logAge/.58),settle=logAge>.58?Math.sin((logAge-.58)*22)*Math.exp(-(logAge-.58)*8)*1.4:0;
  let angle=[-8,11,4][logPosition]+(1-drop)*17+settle;
  log.style.transform='translateY('+((drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
@@ -39,20 +62,21 @@ const emberPatches=[[.337,.847,.061],[.402,.807,.045],[.530,.863,.048],[.718,.85
 function drawSparks(dt,t,p){
  let w=sparkCanvas.width,h=sparkCanvas.height;ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
  for(let i=0;i<emberPatches.length;i++){
-  const [x,y,r]=emberPatches[i],rad=r*w,alpha=(.105+.06*Math.sin(t*1.7+i)*Math.cos(t*.67+i*8))*(.65+.5*p);
+  const [x,y,r]=emberPatches[i],rad=r*w,alpha=(.105+.06*Math.sin(t*1.7+i)*Math.cos(t*.67+i*8))*(.65+.5*p)*profile.embers;
   ctx.save();ctx.translate(x*w,y*h);ctx.scale(1,.36);let g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,'rgba(255,102,12,'+alpha+')');g.addColorStop(1,'rgba(255,62,0,0)');ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
  }
- sparks.draw(dt,t,p);
+ sparks.draw(dt,t,p,profile.sparks);
 }
 function frame(now){
  requestAnimationFrame(frame);if(document.hidden||now-last<32)return;
  const dt=last?Math.min(.12,(now-last)/1000):0;last=now;elapsed+=dt;
- fuel=Math.max(0,fuel-dt*(.75+.45*intensity)/cycleLength);
+ fuel=Math.max(0,fuel-dt*(.75+.45*intensity)*profile.burnRate/cycleLength);
  if(autoTend&&fuel<.115&&logAge>12)feed();updateLog(dt);
  const p=Math.max(.015,Math.pow(fuel,.64)*(.29+.82*intensity));
- drawFire(elapsed,p);drawSparks(dt,elapsed,p);
+ flameTime += dt * profile.pace;
+ drawFire(flameTime,p * profile.flame);drawSparks(dt,elapsed,p);
  el('back').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
- if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':'Burning steadily');
+ if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':fireType.value==='banked'?'Coals glowing':'Burning steadily');
  soundTick(dt,p);
 }
 let audio=null,master=null,noise=null,enabled=false,nextPop=0;
@@ -68,7 +92,7 @@ function pop(volume){
  g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(volume,a+.002);g.gain.exponentialRampToValueAtTime(.0001,a+dur);
  src.connect(f).connect(g).connect(master);src.start(a,Math.random());src.stop(a+dur+.01);src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};
 }
-function soundTick(dt,p){if(!enabled)return;nextPop-=dt;if(nextPop<=0){pop(.10+Math.random()*.45);nextPop=.025+Math.random()**2*(.55+.75*(1-p));}}
+function soundTick(dt,p){if(!enabled)return;nextPop-=dt*profile.crackle;if(nextPop<=0){pop(.10+Math.random()*.45);nextPop=.025+Math.random()**2*(.55+.75*(1-p));}}
 el('audio').onclick=async()=>{const b=el('audio');try{if(!audio)makeAudio();await audio.resume();enabled=!enabled;master.gain.setTargetAtTime(enabled?.58:0,audio.currentTime,.08);b.querySelector('span').textContent=enabled?'Sound on':'Sound off';b.querySelector('use').setAttribute('href',enabled?'#sound':'#mute');b.setAttribute('aria-pressed',String(enabled));}catch{el('announce').textContent='Audio is unavailable in this browser.';}};
 el('audio').setAttribute('aria-pressed','false');
 const enterView = el('focus');
@@ -95,7 +119,7 @@ function syncView() {
     scene.setAttribute('aria-label', 'Fullscreen fireplace. Tap to show the exit button, or press Escape.');
     scene.focus({preventScroll:true});
   } else {
-    scene.setAttribute('aria-label', 'Live oak wood fireplace');
+    scene.setAttribute('aria-label', el('fire-name').textContent);
     if (document.fullscreenElement === scene) document.exitFullscreen().catch(() => {});
     enterView.focus({preventScroll:true});
   }

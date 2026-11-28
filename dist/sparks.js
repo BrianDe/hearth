@@ -44,21 +44,21 @@ function createSparks(canvas, scene) {
     s.vy += (-.092-s.vy)*dt*.48;
     s.x += s.vx*dt; s.y += s.vy*dt; s.age += dt;
   }
-  function draw(dt, time, power) {
+  function draw(dt, time, power, activity) {
     if (!seeded) {
-      for(let i=0;i<19;i++){
+      for(let i=0;i<Math.round(19*activity);i++){
         emit(randomSource(),0);
         const s=particles[particles.length-1], age=Math.random()*2.55;
         for(let step=0;step<12;step++) advance(s,age/12,time-age+step*age/12);
       }
       seeded=true;
     }
-    carry += dt*(1.1+8.4*power);
+    carry += dt*activity*(1.1+8.4*power);
     while(carry>=1){emit(randomSource(),0);carry--;}
-    nextPop-=dt;
+    nextPop-=dt*activity;
     if(nextPop<=0){
       const [x,y]=randomSource();
-      burst(x,y,2+Math.round(5*power),.42);
+      burst(x,y,Math.max(1, Math.round((2+5*power)*Math.sqrt(activity))),.42);
       pop(.13+.17*power);
       nextPop=2.4+Math.random()*4.7+(1-power)*2;
     }
