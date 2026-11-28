@@ -5,7 +5,7 @@ function createHearthSound(player, button) {
   let requested = false;
   let attempt = 0;
   let effects = null;
-  let noise = null;
+  let crackle = null;
 
   function show(label, playing = false) {
     button.querySelector('span').textContent = label;
@@ -37,9 +37,13 @@ function createHearthSound(player, button) {
     if (!Context) return;
     if (!effects) {
       effects = new Context();
-      noise = effects.createBuffer(1, Math.ceil(effects.sampleRate * .12), effects.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const pcm = atob(woodCracklePCM);
+      crackle = effects.createBuffer(1, pcm.length / 2, 32000);
+      const samples = crackle.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const value = pcm.charCodeAt(i * 2) | (pcm.charCodeAt(i * 2 + 1) << 8);
+        samples[i] = (value >= 32768 ? value - 65536 : value) / 32768;
+      }
     }
     effects.resume().catch(() => {});
   }
@@ -84,21 +88,15 @@ function createHearthSound(player, button) {
   }
 
   function pop(volume) {
-    if (!requested || player.paused || effects?.state !== 'running' || !noise) return;
-    const t = effects.currentTime;
+    if (!requested || player.paused || effects?.state !== 'running' || !crackle) return;
     const source = effects.createBufferSource();
-    const filter = effects.createBiquadFilter();
     const gain = effects.createGain();
-    source.buffer = noise;
-    filter.type = 'bandpass';
-    filter.frequency.value = 1100 + Math.random() * 3200;
-    gain.gain.setValueAtTime(.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume * .5, t + .003);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + .055);
-    source.connect(filter).connect(gain).connect(effects.destination);
-    source.start(t);
-    source.stop(t + .06);
-    source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    source.buffer = crackle;
+    source.playbackRate.value = .86 + Math.random() * .22;
+    gain.gain.value = volume * (fire === 'banked' ? .4 : .8) * player.volume;
+    source.connect(gain).connect(effects.destination);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start();
   }
 
   return {select, pop};
