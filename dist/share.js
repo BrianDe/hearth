@@ -1,21 +1,47 @@
 (() => {
-  const dialog = document.getElementById('share-dialog');
+  const trigger = document.getElementById('share');
+  const close = document.getElementById('share-close');
+  const main = document.querySelector('main');
   const link = document.getElementById('share-url');
   const copy = document.getElementById('copy-link');
   const send = document.getElementById('send-link');
   const status = document.getElementById('share-status');
 
-  document.getElementById('share').addEventListener('click', () => {
-    copy.textContent = 'Copy link';
-    status.textContent = '';
-    dialog.showModal();
-  });
-  document.getElementById('share-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  // The URL fragment and CSS reveal the code immediately, including before scripts load.
+  function syncFocus() {
+    const open = location.hash === '#share-qr';
+    const wasOpen = main.inert;
+    main.inert = open;
+    if (open) {
+      copy.textContent = 'Copy link';
+      status.textContent = '';
+      status.classList.add('sr');
+      close.focus({preventScroll:true});
+    } else if (wasOpen) {
+      trigger.focus({preventScroll:true});
+    }
+  }
+  window.addEventListener('hashchange', syncFocus);
+  syncFocus();
+  document.addEventListener('keydown', event => {
+    if (event.key === ' ' && (event.target === trigger || event.target === close)) {
+      event.preventDefault();
+      event.target.click();
+    }
+    if (event.key === 'Escape' && location.hash === '#share-qr') {
+      event.preventDefault();
+      close.click();
+    }
+    if (event.key === 'Tab' && location.hash === '#share-qr') {
+      const last = send.hidden ? copy : send;
+      if (event.shiftKey && document.activeElement === close) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        close.focus();
+      }
+    }
   });
 
   copy.addEventListener('click', async () => {
@@ -29,7 +55,6 @@
       link.focus();
     }
   });
-  dialog.addEventListener('close', () => status.classList.add('sr'));
   if (typeof navigator.share === 'function') {
     send.hidden = false;
     send.addEventListener('click', async () => {
