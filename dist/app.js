@@ -2,19 +2,18 @@
 const el=id=>document.getElementById(id);
 const scene=el('scene'),world=el('world'),sparkCanvas=el('sparks'),drawFire=createFire(el('flames')),flameCanvas=el('flames');
 const ctx=sparkCanvas.getContext('2d'),heat=el('heat'),auto=el('auto'),add=el('add'),log=el('newlog');
-let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPosition=0,particleBudget=0,particles=[],cycleLength=135;
+let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPosition=0,cycleLength=135;
+const sparks = createSparks(sparkCanvas, scene);
 function resize(){
  const w=scene.clientWidth,h=scene.clientHeight,width=Math.max(w,h*1.5),height=width/1.5;
  Object.assign(world.style,{width:width+'px',height:height+'px',left:(w-width)/2+'px',top:(h-height)*.62+'px'});
  const resolution=Math.min(width,1050);
  flameCanvas.width=Math.round(resolution*.78);flameCanvas.height=Math.round(resolution*.52);
  sparkCanvas.width=Math.round(resolution);sparkCanvas.height=Math.round(resolution/1.5);
+ sparks.resize(width);
 }
 new ResizeObserver(resize).observe(scene);resize();
 function setStatus(s){if(el('status').textContent!==s)el('status').textContent=s;}
-function spark(burst=false){
- const s=sources[Math.floor(Math.random()*sources.length)];return {x:s[0]+(Math.random()-.5)*.055,y:s[1]+.015,vx:(Math.random()-.5)*(burst?.075:.022),vy:-(.049+Math.random()*(burst?.20:.12)),age:0,life:.85+Math.random()*2.8,seed:Math.random()*15,r:.4+Math.random()*.8};
-}
 function feed(){
  if(logAge<4)return;
  logAge=0;logPosition=(logPosition+1)%3;fuel=Math.max(.07,fuel*.94);cycleLength=115+Math.random()*55;
@@ -27,7 +26,7 @@ heat.oninput=()=>{intensity=Number(heat.value)/100;heat.style.setProperty('--fil
 function updateLog(dt){
  if(!Number.isFinite(logAge))return;
  const prev=logAge;logAge+=dt;
- if(prev<.58&&logAge>=.58){for(let i=0;i<31;i++)particles.push(spark(true));pop(.34);}
+ if(prev<.58&&logAge>=.58){sparks.burst([.48,.54,.46][logPosition],.70,34,1);pop(.34);}
  let drop=Math.min(1,logAge/.58),settle=logAge>.58?Math.sin((logAge-.58)*22)*Math.exp(-(logAge-.58)*8)*1.4:0;
  let angle=[-8,11,4][logPosition]+(1-drop)*17+settle;
  log.style.transform='translateY('+((drop*drop-1)*245-settle)+'%) rotate('+angle+'deg) scale('+(1-Math.min(.22,Math.max(0,logAge-20)/cycleLength*.22))+')';
@@ -43,11 +42,7 @@ function drawSparks(dt,t,p){
   const [x,y,r]=emberPatches[i],rad=r*w,alpha=(.105+.06*Math.sin(t*1.7+i)*Math.cos(t*.67+i*8))*(.65+.5*p);
   ctx.save();ctx.translate(x*w,y*h);ctx.scale(1,.36);let g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,'rgba(255,102,12,'+alpha+')');g.addColorStop(1,'rgba(255,62,0,0)');ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
  }
- particleBudget+=dt*(1.3+5*p);while(particleBudget>=1){particles.push(spark());particleBudget--;}
- particles=particles.filter(s=>s.age<s.life);
- for(const s of particles){s.age+=dt;s.x+=(s.vx+Math.sin(s.age*3+s.seed)*.012)*dt;s.y+=s.vy*dt;
-  let a=Math.min(1,s.age*7,(s.life-s.age)*2)*(.7+.3*Math.sin(s.seed+t*7));ctx.strokeStyle='rgba(255,166,73,'+Math.max(0,a)+')';ctx.lineWidth=s.r*w/800;ctx.beginPath();ctx.moveTo(s.x*w,s.y*h);ctx.lineTo((s.x-s.vx*.017)*w,(s.y-s.vy*.016)*h);ctx.stroke();
- }
+ sparks.draw(dt,t,p);
 }
 function frame(now){
  requestAnimationFrame(frame);if(document.hidden||now-last<32)return;
@@ -56,7 +51,7 @@ function frame(now){
  if(autoTend&&fuel<.115&&logAge>12)feed();updateLog(dt);
  const p=Math.max(.015,Math.pow(fuel,.64)*(.29+.82*intensity));
  drawFire(elapsed,p);drawSparks(dt,elapsed,p);
- el('back').style.filter='brightness('+(.64+.32*p+.023*Math.sin(elapsed*4.9)+.018*Math.sin(elapsed*8.4))+')';
+ el('back').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
  if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':'Burning steadily');
  soundTick(dt,p);
 }
