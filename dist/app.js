@@ -14,6 +14,23 @@ const profiles = {
 };
 const hearthSound = createHearthSound(el('fire-audio'), el('audio'));
 const fireType = el('fire-type');
+const surf = el('surf');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function syncSurf() {
+  if (fireType.value !== 'beach' || document.hidden || reducedMotion.matches) {
+    surf.pause();
+    surf.classList.remove('running');
+    return;
+  }
+  if (!surf.hasAttribute('src')) surf.src = 'beach-surf.mp4';
+  surf.play().catch(() => {}); // The photograph stays visible if motion is unavailable.
+}
+
+surf.addEventListener('playing', () => surf.classList.toggle('running', !surf.paused));
+surf.addEventListener('error', () => surf.classList.remove('running'));
+reducedMotion.addEventListener('change', syncSurf);
+document.addEventListener('visibilitychange', syncSurf);
 let profile = profiles.oak, art = sceneArt.oak, flameTime = 0;
 // Each fire keeps its place in its own shuffle when the selection changes.
 const woodpiles = new Map();
@@ -49,6 +66,7 @@ function selectFire() {
   art = sceneArt[fireType.value];
   world.dataset.fire = fireType.value;
   el('back').src = art.image;
+  syncSurf();
   scene.style.setProperty('--scene-photo', 'url("' + art.image + '")');
   if (!woodpiles.has(art)) {
     woodpiles.set(art, { remaining: [], last: null });
@@ -146,7 +164,7 @@ function frame(now){
  const p=Math.max(.015,Math.pow(fuel,.64)*(.29+.82*intensity));
  flameTime += dt * profile.pace;
  drawFire(flameTime,p * profile.flame,art);drawSparks(dt,elapsed,p);
- el('back').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
+ el('scenery').style.filter='brightness('+(.65+.30*p+.055*p*(fireNoise(elapsed*4.5,18)-.5)+.12*p*(fireNoise(elapsed*.95,20)-.5))+')';
  if(logAge<1)setStatus('Fresh log settling');else if(logAge<11)setStatus('Fresh log catching');else setStatus(fuel<.13?'Glowing embers':fuel<.34?'Burning low':fireType.value==='banked'?'Coals glowing':'Burning steadily');
 
 }
