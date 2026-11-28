@@ -71,13 +71,77 @@ function pop(volume){
 function soundTick(dt,p){if(!enabled)return;nextPop-=dt;if(nextPop<=0){pop(.10+Math.random()*.45);nextPop=.025+Math.random()**2*(.55+.75*(1-p));}}
 el('audio').onclick=async()=>{const b=el('audio');try{if(!audio)makeAudio();await audio.resume();enabled=!enabled;master.gain.setTargetAtTime(enabled?.58:0,audio.currentTime,.08);b.querySelector('span').textContent=enabled?'Sound on':'Sound off';b.querySelector('use').setAttribute('href',enabled?'#sound':'#mute');b.setAttribute('aria-pressed',String(enabled));}catch{el('announce').textContent='Audio is unavailable in this browser.';}};
 el('audio').setAttribute('aria-pressed','false');
-let hideTimer;
-function showExit(){document.body.classList.remove('quiet');clearTimeout(hideTimer);hideTimer=setTimeout(()=>document.body.classList.add('quiet'),3000);}
-function endFocus(){document.body.classList.remove('immersive','quiet');clearTimeout(hideTimer);el('focus').focus();}
-el('focus').onclick=async()=>{document.body.classList.add('immersive');el('exit').focus({preventScroll:true});el('exit').blur();showExit();try{if(scene.requestFullscreen)await scene.requestFullscreen();}catch{/* The fixed scene also fills mobile browsers without the Fullscreen API. */}};
-el('exit').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();endFocus();};
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)endFocus();});
-scene.onpointermove=scene.onpointerdown=()=>{if(document.body.classList.contains('immersive'))showExit();};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('immersive'))endFocus();});
+const enterView = el('focus');
+const leaveView = el('exit');
+let exitTimer;
+
+function setExitVisible(visible) {
+  clearTimeout(exitTimer);
+  leaveView.hidden = !visible;
+  scene.classList.toggle('show-exit', visible);
+  if (visible) {
+    exitTimer = setTimeout(() => {
+      if (document.activeElement !== leaveView) setExitVisible(false);
+    }, 3500);
+  }
+}
+
+function syncView() {
+  const active = location.hash === '#fireplace';
+  if (active === document.body.classList.contains('immersive')) return;
+  document.body.classList.toggle('immersive', active);
+  setExitVisible(false);
+  if (active) {
+    scene.setAttribute('aria-label', 'Fullscreen fireplace. Tap to show the exit button, or press Escape.');
+    scene.focus({preventScroll:true});
+  } else {
+    scene.setAttribute('aria-label', 'Live oak wood fireplace');
+    if (document.fullscreenElement === scene) document.exitFullscreen().catch(() => {});
+    enterView.focus({preventScroll:true});
+  }
+  resize();
+}
+
+function closeView() {
+  if (location.hash !== '#fireplace') return;
+  if (history.state?.hearthFullscreen) {
+    history.back();
+  } else {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    syncView();
+  }
+}
+
+enterView.addEventListener('click', () => {
+  history.pushState({hearthFullscreen:true}, '', '#fireplace');
+  syncView();
+  if (document.fullscreenEnabled && scene.requestFullscreen) {
+    scene.requestFullscreen().catch(() => {});
+  }
+});
+leaveView.addEventListener('click', event => {
+  event.stopPropagation();
+  closeView();
+});
+scene.addEventListener('click', event => {
+  if (event.target.closest('button') || location.hash !== '#fireplace') return;
+  setExitVisible(leaveView.hidden);
+});
+document.addEventListener('keydown', event => {
+  if (location.hash !== '#fireplace') return;
+  if (event.key === 'Escape' && !document.fullscreenElement) {
+    closeView();
+  } else if (event.key === 'Tab' || (event.key === 'Enter' && event.target === scene)) {
+    event.preventDefault();
+    setExitVisible(true);
+    leaveView.focus();
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && location.hash === '#fireplace') closeView();
+});
+window.addEventListener('hashchange', syncView);
+window.addEventListener('popstate', syncView);
+syncView();
 document.addEventListener('visibilitychange',()=>{last=0;if(audio&&enabled){if(document.hidden)audio.suspend();else audio.resume().catch(()=>{});}});
 requestAnimationFrame(frame);

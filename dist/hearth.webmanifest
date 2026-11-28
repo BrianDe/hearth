@@ -1,0 +1,17 @@
+{
+  "name": "Hearth Fireplace",
+  "short_name": "Hearth",
+  "id": "/",
+  "scope": "/",
+  "start_url": "/#fireplace",
+  "display": "standalone",
+  "background_color": "#171411",
+  "theme_color": "#171411",
+  "icons": [
+    {
+      "src": "flame.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
