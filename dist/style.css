@@ -66,3 +66,8 @@ body.immersive{overflow:hidden;background:#080604}
 }
 @keyframes cabin-snow{to{background-position:0 78px,0 124px}}
 @media(prefers-reduced-motion:reduce){.snow-window::after{animation:none}}
+
+/* Keep new wood and flame bases behind the steel drum's near rim. */
+#world[data-fire="alley"]{
+  --opening:polygon(0 0,100% 0,100% 54%,80% 54%,78.5% 58%,75% 60.4%,68% 63.2%,60% 65%,49% 66%,40% 65.5%,31% 64%,24% 61.2%,19% 58%,16.8% 54.5%,0 54.5%)
+}
