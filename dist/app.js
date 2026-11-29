@@ -6,6 +6,7 @@ let fuel=.88,intensity=.65,autoTend=true,elapsed=0,last=0,logAge=Infinity,logPos
 const profiles = {
   oak:    { flame: 1,    pace: 1,    sparks: 1,    embers: 1,   burnRate: 1 },
   pine:   { flame: 1.17, pace: 1.28, sparks: 2.2,  embers: .9,  burnRate: 1.35 },
+  ruins: { flame: .98, pace: .92, sparks: .81, embers: 1.43, burnRate: .95 },
   chateau: { flame: 1.20, pace: 1.04, sparks: 1.15, embers: 1.16, burnRate: 1.06 },
   beach: { flame: 1.12, pace: 1.08, sparks: 1.25, embers: 1.1, burnRate: 1.12 },
   alley: { flame: 1.09, pace: 1.15, sparks: 1.35, embers: 1.2, burnRate: 1.16 },
